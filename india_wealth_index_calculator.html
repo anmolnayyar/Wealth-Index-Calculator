@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>India Wealth Index Calculator</title>
+<style>
+  :root {
+    --bg: #f3f5f8;
+    --panel: #ffffff;
+    --ink: #17212f;
+    --muted: #647184;
+    --line: #e2e7ee;
+    --accent: #244b78;
+    --accent-soft: #edf3f9;
+    --good: #176b48;
+    --warn: #946200;
+    --bad: #a33b35;
+    --shadow: 0 8px 24px rgba(20, 35, 55, .06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 34px 22px 56px; }
+  header { margin-bottom: 24px; }
+  .eyebrow { color: var(--accent); font-weight: 750; font-size: 12px; letter-spacing: .11em; text-transform: uppercase; }
+  h1 { margin: 7px 0 5px; font-size: clamp(27px, 4vw, 36px); line-height: 1.15; letter-spacing: -.035em; }
+  .sub { margin: 0; color: var(--muted); max-width: 760px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(330px, .9fr); gap: 20px; align-items: start; }
+  .stack { display: grid; gap: 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 21px; }
+  .card h2 { font-size: 17px; margin: 0 0 5px; letter-spacing: -.015em; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 17px; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .field { min-width: 0; }
+  label { display: block; color: #354255; font-size: 13px; font-weight: 650; margin-bottom: 6px; }
+  input[type="number"], input[type="text"] {
+    width: 100%; min-width: 0; height: 43px; padding: 9px 11px;
+    border: 1px solid #ccd5e0; border-radius: 9px; background: #fff; color: var(--ink);
+    font: inherit; font-variant-numeric: tabular-nums; outline: none;
+  }
+  input:focus { border-color: #6384a9; box-shadow: 0 0 0 3px rgba(50, 100, 150, .12); }
+  .unit { color: var(--muted); font-size: 11px; margin-top: 4px; }
+  .derived { background: var(--accent-soft); border: 1px solid #dce7f2; border-radius: 10px; padding: 11px 13px; }
+  .derived .value { font-weight: 750; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .derived .caption { color: var(--muted); font-size: 12px; }
+  .section-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .section-head h2 { margin: 0; }
+  .small-total { font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .asset-list { display: grid; gap: 9px; }
+  .mode-picker { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 15px; padding: 0; border: 0; }
+  .mode-option { display: flex; align-items: center; gap: 8px; border: 1px solid #ccd5e0; border-radius: 10px; padding: 10px 12px; background: #fff; cursor: pointer; font-size: 13px; font-weight: 650; }
+  .mode-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .mode-option input { accent-color: var(--accent); }
+  .hidden { display: none !important; }
+  .asset-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 190px); gap: 12px; align-items: center; }
+  .asset-row label { margin: 0; font-weight: 550; color: #455267; }
+  .asset-row input { height: 39px; text-align: right; }
+  .custom-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 160px) 34px; gap: 8px; }
+  .custom-row input { height: 38px; }
+  .remove { border: 1px solid var(--line); border-radius: 8px; background: white; height: 36px; cursor: pointer; color: var(--muted); font-size: 18px; }
+  .remove:hover { color: var(--bad); border-color: #e5b9b5; }
+  button { font: inherit; }
+  .text-btn { border: 0; background: transparent; color: var(--accent); padding: 4px 0; cursor: pointer; font-size: 13px; font-weight: 700; }
+  .divider { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+  .result-card { position: sticky; top: 18px; }
+  .score-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .score-label { color: var(--muted); font-size: 13px; font-weight: 650; }
+  .score { margin: 4px 0 0; font-size: clamp(44px, 6vw, 60px); font-weight: 800; letter-spacing: -.06em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .classification { display: inline-block; margin-top: 12px; padding: 6px 10px; background: #edf3f9; color: var(--accent); border-radius: 999px; font-size: 12px; font-weight: 750; }
+  .progress { height: 9px; border-radius: 99px; background: #edf0f4; margin: 19px 0 7px; overflow: hidden; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .2s ease; }
+  .progress-note { color: var(--muted); font-size: 12px; }
+  .metric-list { margin-top: 19px; display: grid; gap: 0; }
+  .metric { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .metric span:first-child { color: var(--muted); font-size: 13px; }
+  .metric strong { text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .formula { overflow-wrap: anywhere; background: #f7f9fb; border: 1px solid var(--line); padding: 13px; border-radius: 10px; color: #29394d; font: 12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .formula b { color: var(--accent); }
+  .note { color: var(--muted); font-size: 12px; margin: 12px 0 0; }
+  .actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 18px; }
+  .primary, .secondary { border-radius: 9px; padding: 10px 14px; cursor: pointer; font-weight: 700; font-size: 13px; }
+  .primary { border: 1px solid var(--accent); background: var(--accent); color: white; }
+  .secondary { border: 1px solid #ccd5e0; background: white; color: #344357; }
+  .warning { margin-top: 12px; color: var(--warn); font-size: 12px; }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 22px; }
+  @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } .result-card { position: static; } }
+  @media (max-width: 540px) {
+    .wrap { padding: 24px 13px 40px; }
+    .card { padding: 17px; }
+    .fields { grid-template-columns: 1fr; }
+    .asset-row { grid-template-columns: minmax(0, 1fr) 135px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    .card { box-shadow: none; break-inside: avoid; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .result-card { position: static; }
+    .actions, .text-btn, .remove { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Personal finance · India</div>
+    <h1>India Wealth Index Calculator</h1>
+    <p class="sub">Estimate accumulated wealth against a career-based benchmark. Edit the inputs and assumptions to see the index update automatically.</p>
+  </header>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="card">
+        <h2>Personal and income details</h2>
+        <p class="hint">Enter current details. Age is used for context; work experience drives the accumulation period.</p>
+        <div class="fields">
+          <div class="field">
+            <label for="age">Current age</label>
+            <input id="age" type="number" min="0" max="120" step="1" value="30" />
+            <div class="unit">Years</div>
+          </div>
+          <div class="field">
+            <label for="experience">Work experience</label>
+            <input id="experience" type="number" min="0" max="80" step="0.5" value="7" />
+            <div class="unit">Years; decimals are allowed</div>
+          </div>
+          <div class="field">
+            <label for="income">Current annual gross income</label>
+            <input id="income" type="number" min="0" step="1000" value="1200000" />
+            <div class="unit">₹ per year</div>
+          </div>
+          <div class="field derived">
+            <div class="caption">Estimated career start age</div>
+            <div class="value" id="careerStart">23 years</div>
+            <div class="caption">Current age − work experience</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>How would you like to enter your wealth?</h2>
+        <p class="hint">Choose either a detailed breakdown or enter your net worth directly.</p>
+        <fieldset class="mode-picker" aria-label="Net worth entry method">
+          <label class="mode-option"><input type="radio" name="wealthMode" value="detailed" checked> Enter assets and liabilities</label>
+          <label class="mode-option"><input type="radio" name="wealthMode" value="networth"> Enter total net worth</label>
+        </fieldset>
+        <div id="directNetWorthSection" class="hidden">
+          <div class="field">
+            <label for="directNetWorth">Total net worth</label>
+            <input id="directNetWorth" type="number" step="1000" value="0" />
+            <div class="unit">₹; enter assets minus liabilities. Negative net worth is allowed.</div>
+          </div>
+        </div>
+      </section>
+
+      <div id="detailedWealthSection" class="stack">
+      <section class="card">
+        <div class="section-head">
+          <h2>Assets</h2>
+          <div class="small-total" id="assetTotal">₹0</div>
+        </div>
+        <p class="hint">Enter current market value or reasonable resale value, in rupees.</p>
+        <div class="asset-list" id="assetList">
+          <div class="asset-row"><label for="asset-bank">Bank balances</label><input id="asset-bank" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="asset-fd">Fixed deposits / recurring deposits</label><input id="asset-fd" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="asset-mf">Mutual funds</label><input id="asset-mf" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="asset-stocks">Direct stocks / equity</label><input id="asset-stocks" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="asset-epf">EPF / VPF</label><input id="asset-epf" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="asset-ppf">PPF</label><input id="asset-ppf" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="asset-nps">NPS</label><input id="asset-nps" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="asset-gold">Gold / Sovereign Gold Bonds</label><input id="asset-gold" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="asset-residential">Residential property</label><input id="asset-residential" class="asset-input" type="number" min="0" step="10000" value="0"></div>
+          <div class="asset-row"><label for="asset-commercial">Commercial property</label><input id="asset-commercial" class="asset-input" type="number" min="0" step="10000" value="0"></div>
+          <div class="asset-row"><label for="asset-business">Business ownership</label><input id="asset-business" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="asset-other">Other assets</label><input id="asset-other" class="asset-input" type="number" min="0" step="1000" value="0"></div>
+        </div>
+        <div id="customAssets"></div>
+        <button class="text-btn" type="button" id="addAsset">+ Add another asset</button>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Liabilities</h2>
+          <div class="small-total" id="liabilityTotal">₹0</div>
+        </div>
+        <p class="hint">Enter outstanding balances, not original loan amounts.</p>
+        <div class="asset-list" id="liabilityList">
+          <div class="asset-row"><label for="debt-home">Home loan</label><input id="debt-home" class="liability-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="debt-car">Car / vehicle loan</label><input id="debt-car" class="liability-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="debt-personal">Personal loan</label><input id="debt-personal" class="liability-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="debt-education">Education loan</label><input id="debt-education" class="liability-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="debt-credit">Credit card outstanding</label><input id="debt-credit" class="liability-input" type="number" min="0" step="1000" value="0"></div>
+          <div class="asset-row"><label for="debt-other">Other liabilities</label><input id="debt-other" class="liability-input" type="number" min="0" step="1000" value="0"></div>
+        </div>
+        <div id="customLiabilities"></div>
+        <button class="text-btn" type="button" id="addLiability">+ Add another liability</button>
+      </section>
+      </div>
+
+      <section class="card">
+        <h2>Benchmark assumptions</h2>
+        <p class="hint">All assumptions are editable. Real investment return is calculated from nominal investment return and inflation.</p>
+        <div class="fields">
+          <div class="field">
+            <label for="savingsRate">Annual savings and investment rate</label>
+            <input id="savingsRate" type="number" min="0" max="100" step="0.1" value="30" />
+            <div class="unit">Percent of gross annual income</div>
+          </div>
+          <div class="field">
+            <label for="nominalReturnInput">Nominal investment return</label>
+            <input id="nominalReturnInput" type="number" min="-99" max="300" step="0.01" value="11.28" />
+            <div class="unit">Annual return before inflation</div>
+          </div>
+          <div class="field">
+            <label for="inflation">Annual inflation</label>
+            <input id="inflation" type="number" min="-99" max="100" step="0.1" value="7" />
+            <div class="unit">Percent per year</div>
+          </div>
+          <div class="field">
+            <label for="incomeGrowth">Annual nominal income growth</label>
+            <input id="incomeGrowth" type="number" min="-99" max="100" step="0.1" value="7" />
+            <div class="unit">Percent per year</div>
+          </div>
+          <div class="field derived">
+            <div class="caption">Calculated real investment return</div>
+            <div class="value" id="realReturn">4.00%</div>
+            <div class="caption">(1 + nominal return) ÷ (1 + inflation) − 1</div>
+          </div>
+          <div class="field derived">
+            <div class="caption">Real income growth</div>
+            <div class="value" id="realIncomeGrowth">0.00%</div>
+            <div class="caption">Income growth adjusted for inflation</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="card result-card">
+        <div class="score-top">
+          <div>
+            <div class="score-label">India Wealth Index</div>
+            <div class="score" id="iwiScore">—</div>
+            <div class="classification" id="classification">Enter your details</div>
+          </div>
+        </div>
+        <div class="progress"><div id="progressFill"></div></div>
+        <div class="progress-note" id="progressNote">Your net worth as a percentage of benchmark wealth.</div>
+        <div class="metric-list">
+          <div class="metric"><span>Total assets</span><strong id="resultAssets">₹0</strong></div>
+          <div class="metric"><span>Total liabilities</span><strong id="resultLiabilities">₹0</strong></div>
+          <div class="metric"><span>Actual net worth</span><strong id="resultNetWorth">₹0</strong></div>
+          <div class="metric"><span>Benchmark net worth</span><strong id="resultBenchmark">—</strong></div>
+          <div class="metric"><span>Wealth difference</span><strong id="resultDifference">—</strong></div>
+          <div class="metric"><span>Accumulation factor</span><strong id="resultFactor">—</strong></div>
+        </div>
+        <div class="warning" id="warning" aria-live="polite"></div>
+        <div class="actions">
+          <button class="primary" type="button" id="printBtn">Print / Save PDF</button>
+          <button class="secondary" type="button" id="resetBtn">Reset defaults</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Calculation formula</h2>
+        <p class="hint">The nominal investment return is entered directly. The calculator derives the real return using inflation.</p>
+        <div class="formula">
+          <b>Net Worth</b> = Total Assets − Total Liabilities<br><br>
+          <b>Real Investment Return</b><br>
+          = [(1 + Nominal Investment Return) ÷ (1 + Inflation)] − 1<br><br>
+          <b>q</b> = (1 + Nominal Investment Return) ÷ (1 + Nominal Income Growth)<br><br>
+          <b>Accumulation Factor</b><br>
+          = (q<sup>Years of Experience</sup> − 1) ÷ (q − 1)<br><br>
+          <b>Benchmark Net Worth</b><br>
+          = Current Annual Gross Income × Savings Rate × Accumulation Factor<br><br>
+          <b>IWI</b> = (Actual Net Worth ÷ Benchmark Net Worth) × 100
+        </div>
+        <p class="note">When q equals 1, the accumulation factor is equal to years of work experience. The calculation assumes contributions are made at each year-end. Age is shown for context and does not independently change the score.</p>
+      </section>
+    </aside>
+  </div>
+  <p class="foot">This is a planning benchmark, not a measure of population wealth percentiles or a prediction of investment performance. Use a consistent valuation date and count only your ownership share of jointly held assets.</p>
+</div>
+
+<script>
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const number = (id) => {
+    const value = Number.parseFloat(byId(id).value);
+    return Number.isFinite(value) ? value : 0;
+  };
+  const pct = (value) => value / 100;
+  const inr = (value) => new Intl.NumberFormat('en-IN', {
+    style: 'currency', currency: 'INR', maximumFractionDigits: 0
+  }).format(Number.isFinite(value) ? value : 0);
+  const percent = (value) => `${value.toFixed(2)}%`;
+
+  function sumInputs(selector) {
+    return [...document.querySelectorAll(selector)].reduce((sum, input) => {
+      const v = Number.parseFloat(input.value);
+      return sum + (Number.isFinite(v) && v > 0 ? v : 0);
+    }, 0);
+  }
+
+  function accumulationFactor(q, years) {
+    if (years <= 0) return 0;
+    if (Math.abs(q - 1) < 1e-10) return years;
+    return (Math.pow(q, years) - 1) / (q - 1);
+  }
+
+  function getClassification(score) {
+    if (score < 50) return 'Significantly Below Benchmark';
+    if (score < 75) return 'Below Benchmark';
+    if (score < 100) return 'Approaching Benchmark';
+    if (score < 125) return 'On Track';
+    if (score < 150) return 'Ahead of Benchmark';
+    if (score < 200) return 'Significantly Ahead';
+    return 'Exceptional';
+  }
+
+  function calculate() {
+    const age = Math.max(0, number('age'));
+    const years = Math.max(0, number('experience'));
+    const income = Math.max(0, number('income'));
+    const savingsRate = pct(Math.max(0, number('savingsRate')));
+    const nominalReturn = pct(number('nominalReturnInput'));
+    const inflation = pct(number('inflation'));
+    const incomeGrowth = pct(number('incomeGrowth'));
+    const wealthMode = document.querySelector('input[name="wealthMode"]:checked')?.value || 'detailed';
+
+    const assets = wealthMode === 'detailed' ? sumInputs('.asset-input') : NaN;
+    const liabilities = wealthMode === 'detailed' ? sumInputs('.liability-input') : NaN;
+    const netWorth = wealthMode === 'detailed' ? assets - liabilities : number('directNetWorth');
+
+    const realReturn = inflation > -1 ? ((1 + nominalReturn) / (1 + inflation) - 1) : NaN;
+    const realIncomeGrowth = incomeGrowth > -1 && inflation > -1 ? ((1 + incomeGrowth) / (1 + inflation) - 1) : NaN;
+    const q = (1 + nominalReturn) / (1 + incomeGrowth);
+    const factor = (q > 0 && Number.isFinite(q)) ? accumulationFactor(q, years) : NaN;
+    const benchmark = income * savingsRate * factor;
+    const score = benchmark > 0 ? (netWorth / benchmark) * 100 : NaN;
+    const difference = netWorth - benchmark;
+
+    byId('careerStart').textContent = `${(age - years).toFixed(1).replace(/\.0$/, '')} years`;
+    if (wealthMode === 'detailed') {
+      byId('assetTotal').textContent = inr(assets);
+      byId('liabilityTotal').textContent = inr(liabilities);
+    }
+    byId('realReturn').textContent = Number.isFinite(realReturn) ? percent(realReturn * 100) : '—';
+    byId('realIncomeGrowth').textContent = Number.isFinite(realIncomeGrowth) ? percent(realIncomeGrowth * 100) : '—';
+
+    byId('resultAssets').textContent = wealthMode === 'detailed' ? inr(assets) : 'Not itemised';
+    byId('resultLiabilities').textContent = wealthMode === 'detailed' ? inr(liabilities) : 'Not itemised';
+    byId('resultNetWorth').textContent = inr(netWorth);
+    byId('resultBenchmark').textContent = Number.isFinite(benchmark) ? inr(benchmark) : '—';
+    byId('resultDifference').textContent = Number.isFinite(benchmark) ? `${difference >= 0 ? '+' : '−'}${inr(Math.abs(difference))}` : '—';
+    byId('resultFactor').textContent = Number.isFinite(factor) ? factor.toFixed(3) : '—';
+
+    const scoreEl = byId('iwiScore');
+    const classEl = byId('classification');
+    const warningEl = byId('warning');
+    const progress = byId('progressFill');
+    warningEl.textContent = '';
+    if (years <= 0) {
+      scoreEl.textContent = '—';
+      classEl.textContent = 'Add work experience';
+      byId('progressNote').textContent = 'A positive number of work-experience years is required.';
+      progress.style.width = '0%';
+      warningEl.textContent = 'The benchmark cannot be calculated with zero years of work experience.';
+    } else if (income <= 0 || savingsRate <= 0) {
+      scoreEl.textContent = '—';
+      classEl.textContent = 'Check income and savings rate';
+      byId('progressNote').textContent = 'Enter a positive annual income and savings rate.';
+      progress.style.width = '0%';
+      warningEl.textContent = 'The benchmark requires both annual gross income and annual savings rate to be greater than zero.';
+    } else if (!Number.isFinite(benchmark) || benchmark <= 0) {
+      scoreEl.textContent = '—';
+      classEl.textContent = 'Check assumptions';
+      byId('progressNote').textContent = 'The selected assumptions do not produce a valid positive benchmark.';
+      progress.style.width = '0%';
+      warningEl.textContent = 'Check the investment return, inflation and income growth assumptions.';
+    } else {
+      scoreEl.textContent = Number.isFinite(score) ? score.toFixed(1) : '—';
+      classEl.textContent = getClassification(score);
+      byId('progressNote').textContent = `${score.toFixed(1)}% of benchmark wealth`;
+      progress.style.width = `${Math.max(0, Math.min(100, score / 2))}%`;
+      if (age > 0 && years > age) {
+        warningEl.textContent = 'Work experience exceeds current age. Check that both inputs are correct.';
+      }
+      if (netWorth < 0) {
+        warningEl.textContent = 'Net worth is negative because liabilities exceed assets.';
+      }
+    }
+  }
+
+  function addCustomRow(type) {
+    const container = byId(type === 'asset' ? 'customAssets' : 'customLiabilities');
+    const row = document.createElement('div');
+    row.className = 'custom-row';
+    row.style.marginTop = '9px';
+
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.placeholder = type === 'asset' ? 'Asset name' : 'Liability name';
+    name.setAttribute('aria-label', `${type} name`);
+
+    const amount = document.createElement('input');
+    amount.type = 'number';
+    amount.min = '0';
+    amount.step = '1000';
+    amount.value = '0';
+    amount.className = type === 'asset' ? 'asset-input' : 'liability-input';
+    amount.setAttribute('aria-label', `${type} amount in rupees`);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', `Remove ${type}`);
+    remove.addEventListener('click', () => { row.remove(); calculate(); });
+
+    row.append(name, amount, remove);
+    container.appendChild(row);
+    amount.addEventListener('input', calculate);
+    name.focus();
+  }
+
+  function updateWealthMode() {
+    const mode = document.querySelector('input[name="wealthMode"]:checked')?.value || 'detailed';
+    byId('detailedWealthSection').classList.toggle('hidden', mode !== 'detailed');
+    byId('directNetWorthSection').classList.toggle('hidden', mode !== 'networth');
+    calculate();
+  }
+
+  document.querySelectorAll('input').forEach(input => input.addEventListener('input', calculate));
+  document.querySelectorAll('input[name="wealthMode"]').forEach(input => input.addEventListener('change', updateWealthMode));
+  byId('addAsset').addEventListener('click', () => addCustomRow('asset'));
+  byId('addLiability').addEventListener('click', () => addCustomRow('liability'));
+  byId('printBtn').addEventListener('click', () => window.print());
+  byId('resetBtn').addEventListener('click', () => {
+    if (!window.confirm('Reset all values to the default assumptions and zero asset/liability balances?')) return;
+    document.querySelectorAll('input[type="number"]').forEach(input => {
+      if (input.id === 'age') input.value = '30';
+      else if (input.id === 'experience') input.value = '7';
+      else if (input.id === 'income') input.value = '1200000';
+      else if (input.id === 'savingsRate') input.value = '30';
+      else if (input.id === 'nominalReturnInput') input.value = '11.28';
+      else if (input.id === 'inflation' || input.id === 'incomeGrowth') input.value = '7';
+      else input.value = '0';
+    });
+    byId('customAssets').innerHTML = '';
+    byId('customLiabilities').innerHTML = '';
+    document.querySelector('input[name="wealthMode"][value="detailed"]').checked = true;
+    updateWealthMode();
+  });
+
+  calculate();
+})();
+</script>
+</body>
+</html>
