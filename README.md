@@ -1,4 +1,4 @@
-#Wealth Index Calculator
+# Wealth Index Calculator
 
 ## Variable Definitions
 
