@@ -1,5 +1,7 @@
 # Personal Wealth Index Calculator
 
+[Open anmolnayyar.github.io](https://anmolnayyar.github.io)
+
 ## Variable Definitions
 
 | Variable                  | Definition                                         |
