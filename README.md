@@ -1,6 +1,6 @@
 # Personal Wealth Index Calculator
 
-[Open the Calculator]([https://anmolnayyar.github.io](https://anmolnayyar.github.io/Wealth-Index-Calculator/))
+[Open the Calculator](https://anmolnayyar.github.io/Wealth-Index-Calculator/)
 
 ## Variable Definitions
 
