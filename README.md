@@ -1,4 +1,4 @@
-# Wealth Index Calculator
+# Personal Wealth Index Calculator
 
 ## Variable Definitions
 
@@ -12,9 +12,9 @@
 | Annual Inflation          | Expected annual inflation rate                     |
 | Years of Work Experience  | Total years of professional work experience        |
 
-WI Classification
+PWI Classification
 
-|WI Score|Classification|
+|PWI Score|Classification|
 |---|---|
 |Below 50|Significantly Below Benchmark|
 |50–74|Below Benchmark|
