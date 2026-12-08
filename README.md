@@ -1,3 +1,3 @@
-India Wealth Index Calculator
+Wealth Index Calculator
 
 All rights reserved. Copyright Anmol Nayyar
